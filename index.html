@@ -13,6 +13,7 @@
     .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
     .row input[type="checkbox"] { width: auto; margin: 0; }
     button { width: 100%; padding: 11px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     .save { background: #2563eb; color: #fff; }
     .pause { background: #374151; color: #fff; }
     .unsub { background: #7f1d1d; color: #fecaca; }
@@ -48,13 +49,15 @@
     </div>
   </div>
 
-  <button class="save" onclick="submitState('active')">설정 저장</button>
-  <button class="pause" onclick="submitState('paused')">일시정지</button>
-  <button class="unsub" onclick="submitState('unsubscribe')">구독 해지</button>
+  <button id="btnSave" class="save" onclick="submitState('active')">설정 저장</button>
+  <button id="btnPause" class="pause" onclick="submitState('paused')">일시정지</button>
+  <button id="btnUnsub" class="unsub" onclick="submitState('unsubscribe')">구독 해지</button>
 
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
+
+    let isSubmitting = false;
 
     const params = new URLSearchParams(location.search);
     const d = params.get('d');
@@ -75,21 +78,78 @@
       } catch (_) {}
     }
 
+    function setButtonsDisabled(disabled) {
+      ['btnSave', 'btnPause', 'btnUnsub'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = disabled;
+      });
+    }
+
+    function getNoticeMessage(status) {
+      if (status === 'active') {
+        return '저장 되었습니다. 매시간 관심 주제에 관련된 뉴스 기사를 받아보실 수 있습니다.';
+      }
+      if (status === 'paused') {
+        return '일시정지 처리 되었습니다.';
+      }
+      return '구독 해지 처리 되었습니다.';
+    }
+
+    function sendPayloadAndClose(payload) {
+      if (tg && typeof tg.sendData === 'function') {
+        tg.sendData(JSON.stringify(payload));
+        setTimeout(() => {
+          if (typeof tg.close === 'function') tg.close();
+        }, 150);
+      } else {
+        alert('텔레그램 미니앱 환경에서 전송됩니다.');
+        isSubmitting = false;
+        setButtonsDisabled(false);
+      }
+    }
+
     function submitState(status) {
+      if (isSubmitting) return;
+      isSubmitting = true;
+      setButtonsDisabled(true);
+
       const payload = {
         status,
-        topics: [0,1,2,3,4,5].map(i => document.getElementById('t' + i).value.trim()),
+        topics: [0, 1, 2, 3, 4, 5].map((i) => document.getElementById('t' + i).value.trim()),
         min_importance: Number(document.getElementById('minImp').value) || 4,
-        exclude_keywords: document.getElementById('excludeKw').value.split(',').map(s => s.trim()).filter(Boolean),
+        exclude_keywords: document.getElementById('excludeKw').value.split(',').map((s) => s.trim()).filter(Boolean),
         only_korea: document.getElementById('onlyKorea').checked,
         dnd_enabled: document.getElementById('dndEnabled').checked,
         dnd_start: Number(document.getElementById('dndStart').value) || 23,
         dnd_end: Number(document.getElementById('dndEnd').value) || 7
       };
-      if (tg && tg.sendData) {
-        tg.sendData(JSON.stringify(payload));
+
+      const message = getNoticeMessage(status);
+
+      if (tg && typeof tg.showPopup === 'function') {
+        let handled = false;
+        const finish = () => {
+          if (handled) return;
+          handled = true;
+          sendPayloadAndClose(payload);
+        };
+        try {
+          tg.showPopup(
+            {
+              title: '알림',
+              message,
+              buttons: [{ id: 'ok', type: 'ok', text: '확인' }]
+            },
+            finish
+          );
+          setTimeout(finish, 4000);
+        } catch (_) {
+          alert(message);
+          finish();
+        }
       } else {
-        alert('텔레그램 미니앱 환경에서 전송됩니다.');
+        alert(message);
+        sendPayloadAndClose(payload);
       }
     }
   </script>
