@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>맞춤 뉴스 구독 설정</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 16px; background: #111318; color: #f3f4f6; }
+    .box { background: #1b1f27; border: 1px solid #2d3442; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid #394254; background: #0f1217; color: #fff; margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .row input[type="checkbox"] { width: auto; margin: 0; }
+    button { width: 100%; padding: 11px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    .save { background: #2563eb; color: #fff; }
+    .pause { background: #374151; color: #fff; }
+    .unsub { background: #7f1d1d; color: #fecaca; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <label>관심 주제 (최대 6개)</label>
+    <input id="t0" type="text" placeholder="예: 반도체, AI" />
+    <input id="t1" type="text" placeholder="예: 금리, 환율" />
+    <input id="t2" type="text" placeholder="예: 전기차" />
+    <input id="t3" type="text" placeholder="주제 4 (선택)" />
+    <input id="t4" type="text" placeholder="주제 5 (선택)" />
+    <input id="t5" type="text" placeholder="주제 6 (선택)" />
+  </div>
+
+  <div class="box">
+    <label>최소 중요도 (1~5)</label>
+    <input id="minImp" type="number" min="1" max="5" value="4" />
+    <label>제외 키워드 (쉼표로 구분)</label>
+    <input id="excludeKw" type="text" placeholder="예: 연예, 광고" />
+    <div class="row">
+      <input id="onlyKorea" type="checkbox" />
+      <label for="onlyKorea" style="margin:0;">국내 뉴스만 수신</label>
+    </div>
+    <div class="row">
+      <input id="dndEnabled" type="checkbox" />
+      <label for="dndEnabled" style="margin:0;">방해금지 시간 사용</label>
+    </div>
+    <div class="row">
+      <input id="dndStart" type="number" min="0" max="23" value="23" />
+      <input id="dndEnd" type="number" min="0" max="23" value="7" />
+    </div>
+  </div>
+
+  <button class="save" onclick="submitState('active')">설정 저장</button>
+  <button class="pause" onclick="submitState('paused')">일시정지</button>
+  <button class="unsub" onclick="submitState('unsubscribe')">구독 해지</button>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const params = new URLSearchParams(location.search);
+    const d = params.get('d');
+    if (d) {
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(d.replace(/-/g, '+').replace(/_/g, '/'))));
+        const cfg = JSON.parse(jsonStr);
+        (cfg.topics || []).slice(0, 6).forEach((v, i) => {
+          const el = document.getElementById('t' + i);
+          if (el) el.value = v || '';
+        });
+        document.getElementById('minImp').value = cfg.min_importance ?? 4;
+        document.getElementById('excludeKw').value = (cfg.exclude_keywords || []).join(', ');
+        document.getElementById('onlyKorea').checked = Boolean(cfg.only_korea);
+        document.getElementById('dndEnabled').checked = Boolean(cfg.dnd_enabled);
+        document.getElementById('dndStart').value = cfg.dnd_start ?? 23;
+        document.getElementById('dndEnd').value = cfg.dnd_end ?? 7;
+      } catch (_) {}
+    }
+
+    function submitState(status) {
+      const payload = {
+        status,
+        topics: [0,1,2,3,4,5].map(i => document.getElementById('t' + i).value.trim()),
+        min_importance: Number(document.getElementById('minImp').value) || 4,
+        exclude_keywords: document.getElementById('excludeKw').value.split(',').map(s => s.trim()).filter(Boolean),
+        only_korea: document.getElementById('onlyKorea').checked,
+        dnd_enabled: document.getElementById('dndEnabled').checked,
+        dnd_start: Number(document.getElementById('dndStart').value) || 23,
+        dnd_end: Number(document.getElementById('dndEnd').value) || 7
+      };
+      if (tg && tg.sendData) {
+        tg.sendData(JSON.stringify(payload));
+      } else {
+        alert('텔레그램 미니앱 환경에서 전송됩니다.');
+      }
+    }
+  </script>
+</body>
+</html>
