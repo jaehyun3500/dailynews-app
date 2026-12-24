@@ -2,156 +2,278 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>맞춤 뉴스 구독 설정</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>맞춤 뉴스 설정</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 16px; background: #111318; color: #f3f4f6; }
-    .box { background: #1b1f27; border: 1px solid #2d3442; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
-    input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid #394254; background: #0f1217; color: #fff; margin-bottom: 8px; }
-    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .row input[type="checkbox"] { width: auto; margin: 0; }
-    button { width: 100%; padding: 11px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .save { background: #2563eb; color: #fff; }
-    .pause { background: #374151; color: #fff; }
-    .unsub { background: #7f1d1d; color: #fecaca; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      padding: 16px;
+      line-height: 1.4;
+    }
+    .card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+    .sub-label {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 400;
+      margin-left: 4px;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #f8fafc;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    input:focus { border-color: #3b82f6; }
+    .topic-input:last-child { margin-bottom: 0; }
+
+    .country-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .chip.active {
+      background-color: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .chip.all-chip.active {
+      background-color: #059669;
+      border-color: #10b981;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .dnd-times {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .dnd-times input { margin-bottom: 0; }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-save { background-color: #2563eb; }
+    .btn-pause { background-color: #475569; }
+    .btn-unsub { background-color: #991b1b; margin-bottom: 0; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <label>관심 주제 (최대 6개)</label>
-    <input id="t0" type="text" placeholder="예: 반도체, AI" />
-    <input id="t1" type="text" placeholder="예: 금리, 환율" />
-    <input id="t2" type="text" placeholder="예: 전기차" />
-    <input id="t3" type="text" placeholder="주제 4 (선택)" />
-    <input id="t4" type="text" placeholder="주제 5 (선택)" />
-    <input id="t5" type="text" placeholder="주제 6 (선택)" />
+  <div class="card">
+    <span class="label">관심 주제 (최대 6개)</span>
+    <input type="text" class="topic-input" id="topic0" placeholder="주제 1 (예: 경제)" />
+    <input type="text" class="topic-input" id="topic1" placeholder="주제 2 (예: 금리)" />
+    <input type="text" class="topic-input" id="topic2" placeholder="주제 3 (예: 환율)" />
+    <input type="text" class="topic-input" id="topic3" placeholder="주제 4 (예: AI)" />
+    <input type="text" class="topic-input" id="topic4" placeholder="주제 5" />
+    <input type="text" class="topic-input" id="topic5" placeholder="주제 6" />
   </div>
 
-  <div class="box">
-    <label>최소 중요도 (1~5)</label>
-    <input id="minImp" type="number" min="1" max="5" value="4" />
-    <label>제외 키워드 (쉼표로 구분)</label>
-    <input id="excludeKw" type="text" placeholder="예: 연예, 광고" />
-    <div class="row">
-      <input id="onlyKorea" type="checkbox" />
-      <label for="onlyKorea" style="margin:0;">국내 뉴스만 수신</label>
-    </div>
-    <div class="row">
-      <input id="dndEnabled" type="checkbox" />
-      <label for="dndEnabled" style="margin:0;">방해금지 시간 사용</label>
-    </div>
-    <div class="row">
-      <input id="dndStart" type="number" min="0" max="23" value="23" />
-      <input id="dndEnd" type="number" min="0" max="23" value="7" />
+  <div class="card">
+    <label class="label" for="minImportance">최소 중요도 (1~5)</label>
+    <input type="number" id="minImportance" min="1" max="5" value="4" />
+
+    <label class="label" for="excludeKeywords" style="margin-top:8px;">제외 키워드 (쉼표로 구분)</label>
+    <input type="text" id="excludeKeywords" placeholder="예: 연예, 광고" />
+
+    <span class="label" style="margin-top:8px;">수신 국가 선택 <span class="sub-label">(미선택 시 전체 수신)</span></span>
+    <div class="country-grid" id="countryGrid"></div>
+
+    <label class="check-row">
+      <input type="checkbox" id="dndEnabled" />
+      <span>방해금지 시간 사용</span>
+    </label>
+    <div class="dnd-times">
+      <input type="number" id="dndStart" min="0" max="23" value="23" placeholder="시작 시(0~23)" />
+      <input type="number" id="dndEnd" min="0" max="23" value="7" placeholder="종료 시(0~23)" />
     </div>
   </div>
 
-  <button id="btnSave" class="save" onclick="submitState('active')">설정 저장</button>
-  <button id="btnPause" class="pause" onclick="submitState('paused')">일시정지</button>
-  <button id="btnUnsub" class="unsub" onclick="submitState('unsubscribe')">구독 해지</button>
+  <button class="btn btn-save" id="btnSave">설정 저장</button>
+  <button class="btn btn-pause" id="btnPause">일시정지</button>
+  <button class="btn btn-unsub" id="btnUnsub">구독 해지</button>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
 
-    let isSubmitting = false;
+    const SUPPORTED_COUNTRIES = [
+      '대한민국', '미국', '일본', '영국', '독일', '프랑스',
+      '호주', '싱가포르', '스페인', '오스트리아', '덴마크', '네덜란드',
+      '인도', '폴란드', '베트남', '브라질', '나이지리아',
+      '유럽', '아시아', '글로벌', '중동·유라시아', '아프리카·남미', '중남미'
+    ];
 
-    const params = new URLSearchParams(location.search);
-    const d = params.get('d');
-    if (d) {
-      try {
-        const jsonStr = decodeURIComponent(escape(atob(d.replace(/-/g, '+').replace(/_/g, '/'))));
-        const cfg = JSON.parse(jsonStr);
-        (cfg.topics || []).slice(0, 6).forEach((v, i) => {
-          const el = document.getElementById('t' + i);
-          if (el) el.value = v || '';
-        });
-        document.getElementById('minImp').value = cfg.min_importance ?? 4;
-        document.getElementById('excludeKw').value = (cfg.exclude_keywords || []).join(', ');
-        document.getElementById('onlyKorea').checked = Boolean(cfg.only_korea);
-        document.getElementById('dndEnabled').checked = Boolean(cfg.dnd_enabled);
-        document.getElementById('dndStart').value = cfg.dnd_start ?? 23;
-        document.getElementById('dndEnd').value = cfg.dnd_end ?? 7;
-      } catch (_) {}
+    let selectedCountries = new Set();
+    let currentStatus = 'active';
+
+    function decodeBase64Url(str) {
+      const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = base64.length % 4 ? '='.repeat(4 - (base64.length % 4)) : '';
+      const bin = atob(base64 + pad);
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
     }
 
-    function setButtonsDisabled(disabled) {
-      ['btnSave', 'btnPause', 'btnUnsub'].forEach((id) => {
-        const btn = document.getElementById(id);
-        if (btn) btn.disabled = disabled;
+    function renderCountries() {
+      const grid = document.getElementById('countryGrid');
+      grid.innerHTML = '';
+
+      const allChip = document.createElement('div');
+      allChip.className = 'chip all-chip' + (selectedCountries.size === 0 ? ' active' : '');
+      allChip.textContent = (selectedCountries.size === 0 ? '✓ ' : '') + '전체';
+      allChip.onclick = () => {
+        selectedCountries.clear();
+        renderCountries();
+      };
+      grid.appendChild(allChip);
+
+      SUPPORTED_COUNTRIES.forEach(country => {
+        const isSelected = selectedCountries.has(country);
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (isSelected ? ' active' : '');
+        chip.textContent = (isSelected ? '✓ ' : '') + country;
+        chip.onclick = () => {
+          if (selectedCountries.has(country)) {
+            selectedCountries.delete(country);
+          } else {
+            selectedCountries.add(country);
+          }
+          renderCountries();
+        };
+        grid.appendChild(chip);
       });
     }
 
-    function getNoticeMessage(status) {
-      if (status === 'active') {
-        return '저장 되었습니다. 매시간 관심 주제에 관련된 뉴스 기사를 받아보실 수 있습니다.';
-      }
-      if (status === 'paused') {
-        return '일시정지 처리 되었습니다.';
-      }
-      return '구독 해지 처리 되었습니다.';
-    }
-
-    function sendPayloadAndClose(payload) {
-      if (tg && typeof tg.sendData === 'function') {
-        tg.sendData(JSON.stringify(payload));
-        setTimeout(() => {
-          if (typeof tg.close === 'function') tg.close();
-        }, 150);
-      } else {
-        alert('텔레그램 미니앱 환경에서 전송됩니다.');
-        isSubmitting = false;
-        setButtonsDisabled(false);
-      }
-    }
-
-    function submitState(status) {
-      if (isSubmitting) return;
-      isSubmitting = true;
-      setButtonsDisabled(true);
-
-      const payload = {
-        status,
-        topics: [0, 1, 2, 3, 4, 5].map((i) => document.getElementById('t' + i).value.trim()),
-        min_importance: Number(document.getElementById('minImp').value) || 4,
-        exclude_keywords: document.getElementById('excludeKw').value.split(',').map((s) => s.trim()).filter(Boolean),
-        only_korea: document.getElementById('onlyKorea').checked,
-        dnd_enabled: document.getElementById('dndEnabled').checked,
-        dnd_start: Number(document.getElementById('dndStart').value) || 23,
-        dnd_end: Number(document.getElementById('dndEnd').value) || 7
-      };
-
-      const message = getNoticeMessage(status);
-
-      if (tg && typeof tg.showPopup === 'function') {
-        let handled = false;
-        const finish = () => {
-          if (handled) return;
-          handled = true;
-          sendPayloadAndClose(payload);
-        };
+    function initFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const d = params.get('d');
+      if (d) {
         try {
-          tg.showPopup(
-            {
-              title: '알림',
-              message,
-              buttons: [{ id: 'ok', type: 'ok', text: '확인' }]
-            },
-            finish
-          );
-          setTimeout(finish, 4000);
-        } catch (_) {
-          alert(message);
-          finish();
+          const data = JSON.parse(decodeBase64Url(d));
+          const topics = Array.isArray(data.topics) ? data.topics : [];
+          for (let i = 0; i < 6; i++) {
+            document.getElementById(`topic${i}`).value = topics[i] || '';
+          }
+          document.getElementById('minImportance').value = data.min_importance || 4;
+          document.getElementById('excludeKeywords').value = Array.isArray(data.exclude_keywords) ? data.exclude_keywords.join(', ') : '';
+          document.getElementById('dndEnabled').checked = Boolean(data.dnd_enabled);
+          document.getElementById('dndStart').value = data.dnd_start ?? 23;
+          document.getElementById('dndEnd').value = data.dnd_end ?? 7;
+
+          if (Array.isArray(data.target_countries) && data.target_countries.length > 0) {
+            data.target_countries.forEach(c => selectedCountries.add(c));
+          } else if (data.only_korea) {
+            selectedCountries.add('대한민국');
+          }
+
+          currentStatus = data.status === 'paused' ? 'paused' : 'active';
+          document.getElementById('btnPause').textContent = currentStatus === 'paused' ? '구독 재개' : '일시정지';
+        } catch (e) {
+          console.error('URL 파싱 오류:', e);
         }
-      } else {
-        alert(message);
-        sendPayloadAndClose(payload);
       }
+      renderCountries();
     }
+
+    function buildPayload(statusOverride) {
+      const topics = [];
+      for (let i = 0; i < 6; i++) {
+        topics.push(document.getElementById(`topic${i}`).value.trim());
+      }
+      const excludeRaw = document.getElementById('excludeKeywords').value;
+      const excludeKeywords = excludeRaw.split(',').map(s => s.trim()).filter(Boolean);
+      const countriesArr = Array.from(selectedCountries);
+
+      return {
+        topics,
+        min_importance: Math.min(5, Math.max(1, parseInt(document.getElementById('minImportance').value, 10) || 4)),
+        exclude_keywords: excludeKeywords,
+        target_countries: countriesArr,
+        only_korea: countriesArr.length === 1 && countriesArr[0] === '대한민국',
+        dnd_enabled: document.getElementById('dndEnabled').checked,
+        dnd_start: Math.min(23, Math.max(0, parseInt(document.getElementById('dndStart').value, 10) || 0)),
+        dnd_end: Math.min(23, Math.max(0, parseInt(document.getElementById('dndEnd').value, 10) || 0)),
+        status: statusOverride || currentStatus
+      };
+    }
+
+    document.getElementById('btnSave').onclick = () => {
+      tg.sendData(JSON.stringify(buildPayload('active')));
+    };
+
+    document.getElementById('btnPause').onclick = () => {
+      const nextStatus = currentStatus === 'paused' ? 'active' : 'paused';
+      tg.sendData(JSON.stringify(buildPayload(nextStatus)));
+    };
+
+    document.getElementById('btnUnsub').onclick = () => {
+      if (confirm('정말 구독을 해지하시겠습니까?')) {
+        tg.sendData(JSON.stringify({ status: 'unsubscribe' }));
+      }
+    };
+
+    initFromUrl();
   </script>
 </body>
 </html>
