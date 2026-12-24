@@ -54,6 +54,12 @@
       gap: 6px;
       margin-bottom: 14px;
     }
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
     .chip {
       display: inline-flex;
       align-items: center;
@@ -67,6 +73,11 @@
       cursor: pointer;
       user-select: none;
       transition: all 0.15s;
+    }
+    .chip.schedule-chip {
+      justify-content: center;
+      text-align: center;
+      padding: 9px 6px;
     }
     .chip.active {
       background-color: #2563eb;
@@ -138,6 +149,9 @@
     <span class="label" style="margin-top:8px;">수신 국가 선택 <span class="sub-label">(미선택 시 전체 수신)</span></span>
     <div class="country-grid" id="countryGrid"></div>
 
+    <span class="label" style="margin-top:8px;">발송 주기 선택 <span class="sub-label">(1개만 선택)</span></span>
+    <div class="schedule-grid" id="scheduleGrid"></div>
+
     <label class="check-row">
       <input type="checkbox" id="dndEnabled" />
       <span>방해금지 시간 사용</span>
@@ -164,7 +178,18 @@
       '유럽', '아시아', '글로벌', '중동·유라시아', '아프리카·남미', '중남미'
     ];
 
+    const SCHEDULE_OPTIONS = [
+      { value: '1h', label: '1시간마다' },
+      { value: '2h', label: '2시간마다' },
+      { value: '3h', label: '3시간마다' },
+      { value: 'morning', label: '아침 08시' },
+      { value: 'lunch', label: '점심 12시' },
+      { value: 'evening', label: '저녁 18시' }
+    ];
+    const ALLOWED_SCHEDULES = new Set(SCHEDULE_OPTIONS.map(o => o.value));
+
     let selectedCountries = new Set();
+    let selectedSchedule = '1h';
     let currentStatus = 'active';
 
     function decodeBase64Url(str) {
@@ -205,6 +230,23 @@
       });
     }
 
+    function renderSchedules() {
+      const grid = document.getElementById('scheduleGrid');
+      grid.innerHTML = '';
+
+      SCHEDULE_OPTIONS.forEach(opt => {
+        const isSelected = selectedSchedule === opt.value;
+        const chip = document.createElement('div');
+        chip.className = 'chip schedule-chip' + (isSelected ? ' active' : '');
+        chip.textContent = (isSelected ? '✓ ' : '') + opt.label;
+        chip.onclick = () => {
+          selectedSchedule = opt.value;
+          renderSchedules();
+        };
+        grid.appendChild(chip);
+      });
+    }
+
     function initFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const d = params.get('d');
@@ -227,6 +269,7 @@
             selectedCountries.add('대한민국');
           }
 
+          selectedSchedule = ALLOWED_SCHEDULES.has(data.delivery_schedule) ? data.delivery_schedule : '1h';
           currentStatus = data.status === 'paused' ? 'paused' : 'active';
           document.getElementById('btnPause').textContent = currentStatus === 'paused' ? '구독 재개' : '일시정지';
         } catch (e) {
@@ -234,6 +277,7 @@
         }
       }
       renderCountries();
+      renderSchedules();
     }
 
     function buildPayload(statusOverride) {
@@ -244,6 +288,7 @@
       const excludeRaw = document.getElementById('excludeKeywords').value;
       const excludeKeywords = excludeRaw.split(',').map(s => s.trim()).filter(Boolean);
       const countriesArr = Array.from(selectedCountries);
+      const safeSchedule = ALLOWED_SCHEDULES.has(selectedSchedule) ? selectedSchedule : '1h';
 
       return {
         topics,
@@ -251,6 +296,7 @@
         exclude_keywords: excludeKeywords,
         target_countries: countriesArr,
         only_korea: countriesArr.length === 1 && countriesArr[0] === '대한민국',
+        delivery_schedule: safeSchedule,
         dnd_enabled: document.getElementById('dndEnabled').checked,
         dnd_start: Math.min(23, Math.max(0, parseInt(document.getElementById('dndStart').value, 10) || 0)),
         dnd_end: Math.min(23, Math.max(0, parseInt(document.getElementById('dndEnd').value, 10) || 0)),
