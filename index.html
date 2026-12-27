@@ -147,17 +147,48 @@
     tg.expand();
 
     const USER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul';
-    const COUNTRIES = [
-      { key: '대한민국', ko: '대한민국', en: 'Korea', ja: '韓国', zh: '韩国' },
-      { key: '미국', ko: '미국', en: 'USA', ja: 'アメリカ', zh: '美国' },
-      { key: '일본', ko: '일본', en: 'Japan', ja: '日本', zh: '日本' },
-      { key: '중국', ko: '중국', en: 'China', ja: '中国', zh: '中国' },
-      { key: '영국', ko: '영국', en: 'UK', ja: 'イギリス', zh: '英国' },
-      { key: '독일', ko: '독일', en: 'Germany', ja: 'ドイツ', zh: '德国' },
-      { key: '프랑스', ko: '프랑스', en: 'France', ja: 'フランス', zh: '法国' },
-      { key: '호주', ko: '호주', en: 'Australia', ja: 'オーストラリア', zh: '澳大利亚' },
-      { key: '싱가포르', ko: '싱가포르', en: 'Singapore', ja: 'シンガポール', zh: '新加坡' }
-    ];
+    const COUNTRY_DICT = {
+      '대한민국': { ko: '대한민국', en: 'Korea', ja: '韓国', zh: '韩国' },
+      '미국': { ko: '미국', en: 'USA', ja: 'アメリカ', zh: '美国' },
+      '영국': { ko: '영국', en: 'UK', ja: 'イギリス', zh: '英国' },
+      '일본': { ko: '일본', en: 'Japan', ja: '日本', zh: '日本' },
+      '중국': { ko: '중국', en: 'China', ja: '中国', zh: '中国' },
+      '독일': { ko: '독일', en: 'Germany', ja: 'ドイツ', zh: '德国' },
+      '프랑스': { ko: '프랑스', en: 'France', ja: 'フランス', zh: '法国' },
+      '스페인': { ko: '스페인', en: 'Spain', ja: 'スペイン', zh: '西班牙' },
+      '이탈리아': { ko: '이탈리아', en: 'Italy', ja: 'イタリア', zh: '意大利' },
+      '네덜란드': { ko: '네덜란드', en: 'Netherlands', ja: 'オランダ', zh: '荷兰' },
+      '오스트리아': { ko: '오스트리아', en: 'Austria', ja: 'オーストリア', zh: '奥地利' },
+      '덴마크': { ko: '덴마크', en: 'Denmark', ja: 'デンマーク', zh: '丹麦' },
+      '폴란드': { ko: '폴란드', en: 'Poland', ja: 'ポーランド', zh: '波兰' },
+      '스위스': { ko: '스위스', en: 'Switzerland', ja: 'スイス', zh: '瑞士' },
+      '스웨덴': { ko: '스웨덴', en: 'Sweden', ja: 'スウェーデン', zh: '瑞典' },
+      '캐나다': { ko: '캐나다', en: 'Canada', ja: 'カナダ', zh: '加拿大' },
+      '호주': { ko: '호주', en: 'Australia', ja: 'オーストラリア', zh: '澳大利亚' },
+      '뉴질랜드': { ko: '뉴질랜드', en: 'New Zealand', ja: 'ニュージーランド', zh: '新西兰' },
+      '싱가포르': { ko: '싱가포르', en: 'Singapore', ja: 'シンガポール', zh: '新加坡' },
+      '대만': { ko: '대만', en: 'Taiwan', ja: '台湾', zh: '台湾' },
+      '홍콩': { ko: '홍콩', en: 'Hong Kong', ja: '香港', zh: '香港' },
+      '인도': { ko: '인도', en: 'India', ja: 'インド', zh: '印度' },
+      '베트남': { ko: '베트남', en: 'Vietnam', ja: 'ベトナム', zh: '越南' },
+      '태국': { ko: '태국', en: 'Thailand', ja: 'タイ', zh: '泰国' },
+      '인도네시아': { ko: '인도네시아', en: 'Indonesia', ja: 'インドネシア', zh: '印度尼西亚' },
+      '말레이시아': { ko: '말레이시아', en: 'Malaysia', ja: 'マレーシア', zh: '马来西亚' },
+      '필리핀': { ko: '필리핀', en: 'Philippines', ja: 'フィリピン', zh: '菲律宾' },
+      '브라질': { ko: '브라질', en: 'Brazil', ja: 'ブラジル', zh: '巴西' },
+      '멕시코': { ko: '멕시코', en: 'Mexico', ja: 'メキシコ', zh: '墨西哥' },
+      '나이지리아': { ko: '나이지리아', en: 'Nigeria', ja: 'ナイジェリア', zh: '尼日利亚' },
+      'QA': { ko: '카타르', en: 'Qatar', ja: 'カタール', zh: '卡塔尔' },
+      '사우디아라비아': { ko: '사우디아라비아', en: 'Saudi Arabia', ja: 'サウジア라비아', zh: '沙特阿拉伯' },
+      'UAE': { ko: 'UAE', en: 'UAE', ja: 'UAE', zh: '阿联酋' },
+      '튀르키예': { ko: '튀르키예', en: 'Turkey', ja: 'トルコ', zh: '土耳其' },
+      '남아프리카공화국': { ko: '남아프리카공화국', en: 'South Africa', ja: '南アフリカ', zh: '南非' },
+      '유럽': { ko: '유럽', en: 'Europe', ja: 'ヨーロッパ', zh: '欧洲' },
+      '아시아': { ko: '아시아', en: 'Asia', ja: 'アジア', zh: '亚洲' },
+      '중동·유라시아': { ko: '중동·유라시아', en: 'Middle East', ja: '中東', zh: '中东' },
+      '아프리카·남미': { ko: '아프리카·남미', en: 'Africa & S.America', ja: 'アフリカ・南米', zh: '非洲与南美' },
+      '글로벌': { ko: '글로벌', en: 'Global', ja: 'グローバル', zh: '全球' }
+    };
 
     const UI = {
       ko: {
@@ -216,13 +247,18 @@
     function renderCountries() {
       const box = document.getElementById('countryChips');
       box.innerHTML = '';
-      COUNTRIES.forEach(c => {
+      const list = (Array.isArray(initData.available_countries) && initData.available_countries.length > 0)
+        ? initData.available_countries
+        : ['대한민국', '미국', '일본', '중국', '영국', '독일', '프랑스', '싱가포르', '글로벌'];
+
+      list.forEach(key => {
         const el = document.createElement('div');
-        el.className = 'chip' + (selectedCountries.has(c.key) ? ' active' : '');
-        el.textContent = c[currentLang] || c.en;
+        el.className = 'chip' + (selectedCountries.has(key) ? ' active' : '');
+        const dict = COUNTRY_DICT[key];
+        el.textContent = dict ? (dict[currentLang] || dict.en) : key;
         el.onclick = () => {
-          if (selectedCountries.has(c.key)) selectedCountries.delete(c.key);
-          else selectedCountries.add(c.key);
+          if (selectedCountries.has(key)) selectedCountries.delete(key);
+          else selectedCountries.add(key);
           el.classList.toggle('active');
         };
         box.appendChild(el);
