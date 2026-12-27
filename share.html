@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlobalView 3 Share</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      margin: 0; padding: 24px 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--tg-theme-bg-color, #f4f6f9); color: var(--tg-theme-text-color, #111);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 85vh; box-sizing: border-box;
+    }
+    .card {
+      width: 100%; max-width: 360px; background: var(--tg-theme-secondary-bg-color, #fff);
+      border-radius: 16px; padding: 24px 20px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 20px; font-size: 14px; opacity: 0.8; line-height: 1.5; }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 700;
+      cursor: pointer; margin-bottom: 10px;
+    }
+    .btn-primary { background: var(--tg-theme-button-color, #2481cc); color: var(--tg-theme-button-text-color, #fff); }
+    .btn-sub { background: rgba(128,128,128,0.15); color: var(--tg-theme-text-color, #111); }
+    .status { font-size: 13px; margin-top: 8px; min-height: 18px; color: #2481cc; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="title">🌍 GlobalView 3</h2>
+    <p id="desc"></p>
+    <button class="btn btn-primary" id="shareBtn"></button>
+    <button class="btn btn-sub" id="copyBtn"></button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const params = new URLSearchParams(location.search);
+    const shareUrl = params.get('url') || 'https://t.me/n8n_ai_dailynews_bot';
+    const lang = params.get('lang') || 'en';
+
+    const T = {
+      ko: {
+        desc: '아래 버튼을 눌러 카카오톡, 문자 등 원하는 앱으로 친구에게 초대 링크를 보내세요.',
+        shareText: '🌍 전 세계 뉴스를 AI가 딱 3줄로 요약해 주는 무료 봇! GlobalView 3 사용해 보세요:',
+        shareBtn: '📱 카톡·문자·다른 앱으로 공유',
+        copyBtn: '📋 초대 링크 복사',
+        copied: '✅ 초대 링크가 복사되었습니다!',
+        unsupported: '이 기기에서는 기본 공유창을 지원하지 않아 링크를 복사했습니다.'
+      },
+      en: {
+        desc: 'Tap below to share your invite link via Messages, WhatsApp, or any app.',
+        shareText: '🌍 Get global news summarized into 3 easy lines by AI — 100% Free! Try GlobalView 3:',
+        shareBtn: '📱 Share via Other Apps',
+        copyBtn: '📋 Copy Invite Link',
+        copied: '✅ Invite link copied!',
+        unsupported: 'Share menu not supported here. Link copied instead!'
+      },
+      ja: {
+        desc: '下のボタンからLINEやSMSなどお好きなアプリで友達に招待リンクを送れます。',
+        shareText: '🌍 世界のニュースをAIが3行で要約する無料ボット！GlobalView 3を使ってみてください：',
+        shareBtn: '📱 LINE・SMS・他アプリで共有',
+        copyBtn: '📋 招待リンクをコピー',
+        copied: '✅ リンクをコピーしました！',
+        unsupported: '共有メニュー非対応のため、リンクをコピーしました。'
+      },
+      zh: {
+        desc: '点击下方按钮，通过微信、短信或其他应用将邀请链接分享给好友。',
+        shareText: '🌍 AI将全球热点新闻精简为3句话，100%免费！快来体验 GlobalView 3：',
+        shareBtn: '📱 分享到其他应用',
+        copyBtn: '📋 复制邀请链接',
+        copied: '✅ 邀请链接已复制！',
+        unsupported: '当前设备不支持系统分享，已为您复制链接。'
+      }
+    };
+
+    const L = T[lang] || T.en;
+    document.getElementById('desc').textContent = L.desc;
+    document.getElementById('shareBtn').textContent = L.shareBtn;
+    document.getElementById('copyBtn').textContent = L.copyBtn;
+
+    const setStatus = (msg) => { document.getElementById('status').textContent = msg; };
+
+    const copyFallback = async (msg) => {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setStatus(msg || L.copied);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setStatus(msg || L.copied);
+      }
+    };
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'GlobalView 3', text: L.shareText, url: shareUrl });
+        } catch (e) {}
+      } else {
+        await copyFallback(L.unsupported);
+      }
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', () => copyFallback(L.copied));
+  </script>
+</body>
+</html>
